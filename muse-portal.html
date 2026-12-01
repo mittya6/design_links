@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact Center Portal</title>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css"
+        integrity="sha512-xh6O/CkQoPOWDdYTDqeRdPCVd1SpvCA9XXcUnZS2FmJNp1coAFzvtCN9BmamE+4aHK8yyUHUSCcJHgXloTyT2A=="
+        crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <script>
+        // ===== データはここだけ編集すればOK =====
+        const data = {
+            activeTab: 'all', // 'all', 'links', 'rdps'
+            searchQuery: '',
+            currentTime: '00:00:00',
+            currentDate: '',
+            links: [
+                { name: 'CTI Console', icon: 'fa-solid fa-headset', url: 'https://example.com/cti', user: 'cti_admin', password: 'cti_password' },
+                { name: 'IVR Manager', icon: 'fa-solid fa-sitemap', url: 'https://example.com/ivr', user: 'ivr_operator', password: 'ivr_password' },
+                { name: 'Call Recorder', icon: 'fa-solid fa-microphone-lines', url: 'https://example.com/rec', user: 'rec_viewer', password: 'rec_password' },
+                { name: 'Wallboard', icon: 'fa-solid fa-chart-line', url: 'https://example.com/wallboard' },
+                { name: 'CRM System', icon: 'fa-solid fa-address-card', url: 'https://example.com/crm', user: 'crm_user', password: 'crm_password' },
+                { name: 'AWS Console', icon: 'fa-brands fa-aws', url: 'https://aws.amazon.com/jp/', user: 'aws_account', password: 'aws_password' },
+                { name: 'Tomcat Manager', icon: 'fa-solid fa-cat', url: 'https://tomcat.apache.org/', user: 'tomcat_account', password: 'tomcat_password' },
+                { name: 'GitHub', icon: 'fa-brands fa-github', url: 'https://github.com/', user: 'git_user', password: 'git_password' }
+            ],
+            rdps: [
+                { name: 'qccivr01', ip: '129.249.120.141', user: 'tomcat_account', password: 'tomcat_password' },
+                { name: 'hccivr01', ip: '129.249.120.142', user: 'tomcat_account', password: 'tomcat_password' },
+                { name: 'hccgax02', ip: '129.249.120.143', user: 'tomcat_account', password: 'tomcat_password' },
+                { name: 'qccrec01', ip: '129.249.120.144', user: 'rec_admin', password: 'rec_password' }
+            ]
+        };
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+
+        :root {
+            /* ナイトコンソール：深い藍チャコール × 差し色1色（アンバー） */
+            --bg: #0e1218;
+            --bg-grad: radial-gradient(1100px 520px at 85% -10%, rgba(255, 180, 84, 0.10), transparent 60%),
+                       radial-gradient(900px 500px at -10% 110%, rgba(64, 120, 220, 0.10), transparent 60%);
+            --panel: #171d26;
+            --panel-hover: #1c242f;
+            --border: #28323f;
+            --text: #e9eef5;
+            --text-sub: #93a1b3;
+            --text-faint: #5d6b7d;
+            --accent: #ffb454;
+            --accent-ink: #241703;
+            --accent-soft: rgba(255, 180, 84, 0.12);
+            --radius: 16px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', 'Hiragino Sans', 'Meiryo', sans-serif;
+            background: var(--bg);
+            background-image: var(--bg-grad);
+            background-attachment: fixed;
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* ノートPCでも左右に余白ができるコンテナ（リポジトリのデザイン基準） */
+        #app {
+            width: 88%;
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 40px 0 64px;
+        }
+
+        /* ===== ヘッダー ===== */
+        .site-header {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+
+        /* ロゴ：小さなイコライザーバー（CSSアニメーション） */
+        .logo-mark {
+            width: 52px; height: 52px;
+            border-radius: 14px;
+            background: var(--accent-soft);
+            border: 1px solid rgba(255, 180, 84, 0.35);
+            display: flex; align-items: flex-end; justify-content: center;
+            gap: 4px; padding-bottom: 14px;
+            flex: none;
+        }
+        .logo-mark span {
+            width: 5px; border-radius: 3px;
+            background: var(--accent);
+            animation: eq 1.1s ease-in-out infinite alternate;
+        }
+        .logo-mark span:nth-child(1) { height: 12px; animation-delay: 0s; }
+        .logo-mark span:nth-child(2) { height: 22px; animation-delay: -0.3s; }
+        .logo-mark span:nth-child(3) { height: 16px; animation-delay: -0.6s; }
+        .logo-mark span:nth-child(4) { height: 24px; animation-delay: -0.15s; }
+        .logo-mark span:nth-child(5) { height: 10px; animation-delay: -0.45s; }
+        @keyframes eq {
+            from { transform: scaleY(0.45); }
+            to   { transform: scaleY(1); }
+        }
+
+        .site-title h1 {
+            font-size: 24px; font-weight: 800; letter-spacing: 0.02em;
+        }
+        .site-title p {
+            font-size: 12.5px; color: var(--text-sub); margin-top: 3px;
+        }
+
+        .clock {
+            margin-left: auto;
+            text-align: right;
+        }
+        .clock .time {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 30px; font-weight: 700; line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+        .clock .date {
+            font-size: 12px; color: var(--text-sub); margin-top: 5px;
+        }
+        .clock .live-dot {
+            display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+            background: #3ddc84; margin-right: 6px;
+            animation: pulse 1.6s ease-in-out infinite;
+        }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+        /* ===== 検索 ===== */
+        .search-bar {
+            margin-top: 28px;
+            display: flex; align-items: center; gap: 12px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 0 18px;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .search-bar:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+        .search-bar i { color: var(--text-faint); font-size: 16px; }
+        .search-bar input {
+            flex: 1; height: 52px;
+            background: none; border: none; outline: none;
+            color: var(--text); font-size: 16px;
+            font-family: inherit;
+        }
+        .search-bar input::placeholder { color: var(--text-faint); }
+        .search-bar kbd {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px; color: var(--text-sub);
+            border: 1px solid var(--border); border-bottom-width: 2px;
+            border-radius: 6px; padding: 2px 7px;
+        }
+
+        /* ===== タブ ===== */
+        .tabs {
+            display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap;
+        }
+        .tab {
+            border: 1px solid var(--border);
+            background: var(--panel);
+            color: var(--text-sub);
+            font-family: inherit; font-size: 13.5px; font-weight: 600;
+            padding: 9px 18px; border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .tab:hover { color: var(--text); border-color: var(--text-faint); }
+        .tab.active {
+            background: var(--accent); border-color: var(--accent);
+            color: var(--accent-ink);
+        }
+        .tab .count {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px; opacity: 0.75; margin-left: 6px;
+        }
+
+        /* ===== セクション ===== */
+        .section { margin-top: 36px; }
+        .section-head {
+            display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px;
+        }
+        .section-head h2 { font-size: 17px; font-weight: 700; }
+        .section-head h2 i { color: var(--accent); margin-right: 8px; }
+        .section-head .hint { font-size: 12px; color: var(--text-faint); }
+
+        /* ===== リンクカード ===== */
+        .link-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 14px;
+        }
+        .link-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 18px;
+            display: flex; flex-direction: column; gap: 14px;
+            cursor: pointer;
+            transition: transform 0.15s, border-color 0.15s, background 0.15s;
+            animation: rise 0.45s both;
+        }
+        .link-card:hover {
+            transform: translateY(-3px);
+            background: var(--panel-hover);
+            border-color: rgba(255, 180, 84, 0.45);
+        }
+        @keyframes rise {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .link-top { display: flex; align-items: center; gap: 14px; }
+        .link-icon {
+            width: 46px; height: 46px; flex: none;
+            border-radius: 12px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+        }
+        .link-name { font-size: 16px; font-weight: 700; }
+        .link-url {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11.5px; color: var(--text-faint);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            margin-top: 3px;
+        }
+        .link-open {
+            margin-left: auto; flex: none;
+            color: var(--text-faint); font-size: 14px;
+            transition: color 0.15s, transform 0.15s;
+        }
+        .link-card:hover .link-open { color: var(--accent); transform: translate(2px, -2px); }
+
+        .cred-row { display: flex; gap: 8px; }
+        .cred-btn {
+            flex: 1;
+            display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            color: var(--text-sub);
+            font-family: inherit; font-size: 12.5px; font-weight: 600;
+            padding: 8px 0; border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .cred-btn:hover {
+            color: var(--accent); border-color: rgba(255, 180, 84, 0.5);
+            background: var(--accent-soft);
+        }
+        .cred-btn:active { transform: scale(0.97); }
+
+        /* ===== RDPカード ===== */
+        .rdp-list { display: flex; flex-direction: column; gap: 10px; }
+        .rdp-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px 18px;
+            display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+            transition: border-color 0.15s, background 0.15s;
+            animation: rise 0.45s both;
+        }
+        .rdp-card:hover { background: var(--panel-hover); border-color: var(--text-faint); }
+        .rdp-icon {
+            width: 40px; height: 40px; flex: none;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-sub);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 17px;
+        }
+        .rdp-name { font-size: 15px; font-weight: 700; }
+        .rdp-ip {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12.5px; color: var(--text-faint); margin-top: 2px;
+        }
+        .rdp-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+        .rdp-btn {
+            display: inline-flex; align-items: center; gap: 7px;
+            border: 1px solid var(--border);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-sub);
+            font-family: inherit; font-size: 12.5px; font-weight: 600;
+            padding: 8px 14px; border-radius: 10px;
+            cursor: pointer; transition: all 0.15s;
+        }
+        .rdp-btn:hover { color: var(--text); border-color: var(--text-faint); }
+        .rdp-btn.primary {
+            background: var(--accent); border-color: var(--accent); color: var(--accent-ink);
+        }
+        .rdp-btn.primary:hover { filter: brightness(1.08); color: var(--accent-ink); }
+        .rdp-btn:active { transform: scale(0.97); }
+
+        .empty {
+            border: 1px dashed var(--border); border-radius: var(--radius);
+            padding: 34px; text-align: center;
+            color: var(--text-faint); font-size: 14px;
+        }
+
+        footer {
+            margin-top: 52px; text-align: center;
+            font-size: 12px; color: var(--text-faint);
+        }
+
+        /* ===== トースト ===== */
+        .toast {
+            position: fixed; left: 50%; bottom: 28px;
+            transform: translate(-50%, 20px);
+            background: var(--accent); color: var(--accent-ink);
+            font-size: 13.5px; font-weight: 700;
+            padding: 12px 22px; border-radius: 999px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+            opacity: 0; pointer-events: none;
+            transition: all 0.25s;
+            z-index: 50;
+        }
+        .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+        @media (max-width: 640px) {
+            #app { width: 92%; padding-top: 28px; }
+            .clock { margin-left: 0; text-align: left; }
+            .clock .time { font-size: 24px; }
+            .rdp-actions { margin-left: 0; }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="app">
+        <!-- ヘッダー -->
+        <header class="site-header">
+            <div class="logo-mark" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="site-title">
+                <h1>Contact Center Portal</h1>
+                <p>業務システム＆サーバーへのクイックアクセス</p>
+            </div>
+            <div class="clock">
+                <div class="time"><span class="live-dot"></span>{{ currentTime }}</div>
+                <div class="date">{{ currentDate }}</div>
+            </div>
+        </header>
+
+        <!-- 検索 -->
+        <div class="search-bar">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input ref="searchInput" type="text" v-model="searchQuery"
+                placeholder="名前・URL・IP・ユーザー名で検索…">
+            <kbd>/</kbd>
+        </div>
+
+        <!-- タブ -->
+        <nav class="tabs">
+            <button class="tab" :class="{ active: activeTab === 'all' }" @click="activeTab = 'all'">
+                すべて<span class="count">{{ links.length + rdps.length }}</span>
+            </button>
+            <button class="tab" :class="{ active: activeTab === 'links' }" @click="activeTab = 'links'">
+                リンク<span class="count">{{ links.length }}</span>
+            </button>
+            <button class="tab" :class="{ active: activeTab === 'rdps' }" @click="activeTab = 'rdps'">
+                サーバー<span class="count">{{ rdps.length }}</span>
+            </button>
+        </nav>
+
+        <!-- リンク -->
+        <section class="section" v-show="activeTab === 'all' || activeTab === 'links'">
+            <div class="section-head">
+                <h2><i class="fa-solid fa-link"></i>リンク</h2>
+                <span class="hint">カードをクリックで開く ／ ボタンで ID・パスワードをコピー</span>
+            </div>
+            <div class="link-grid" v-if="filteredLinks.length">
+                <article class="link-card" v-for="(link, i) in filteredLinks" :key="link.name"
+                    :style="{ animationDelay: (i * 45) + 'ms' }"
+                    @click="openLink(link)">
+                    <div class="link-top">
+                        <div class="link-icon"><i :class="link.icon"></i></div>
+                        <div style="min-width: 0;">
+                            <div class="link-name">{{ link.name }}</div>
+                            <div class="link-url">{{ link.url }}</div>
+                        </div>
+                        <i class="fa-solid fa-arrow-up-right-from-square link-open"></i>
+                    </div>
+                    <div class="cred-row" v-if="link.user || link.password">
+                        <button class="cred-btn" v-if="link.user" @click.stop="copyText(link.user, 'ID をコピーしました')">
+                            <i class="fa-regular fa-user"></i>ID コピー
+                        </button>
+                        <button class="cred-btn" v-if="link.password" @click.stop="copyText(link.password, 'パスワードをコピーしました')">
+                            <i class="fa-solid fa-key"></i>PW コピー
+                        </button>
+                    </div>
+                </article>
+            </div>
+            <div class="empty" v-else>「{{ searchQuery }}」に一致するリンクはありません</div>
+        </section>
+
+        <!-- サーバー（RDP） -->
+        <section class="section" v-show="activeTab === 'all' || activeTab === 'rdps'">
+            <div class="section-head">
+                <h2><i class="fa-solid fa-server"></i>サーバー</h2>
+                <span class="hint">.rdp ファイルを出力してリモートデスクトップ接続</span>
+            </div>
+            <div class="rdp-list" v-if="filteredRdps.length">
+                <div class="rdp-card" v-for="(rdp, i) in filteredRdps" :key="rdp.name"
+                    :style="{ animationDelay: (i * 45) + 'ms' }">
+                    <div class="rdp-icon"><i class="fa-solid fa-desktop"></i></div>
+                    <div>
+                        <div class="rdp-name">{{ rdp.name }}</div>
+                        <div class="rdp-ip">{{ rdp.ip }}</div>
+                    </div>
+                    <div class="rdp-actions">
+                        <button class="rdp-btn" @click="copyText(rdp.ip, 'IPアドレスをコピーしました')">
+                            <i class="fa-regular fa-copy"></i>IP
+                        </button>
+                        <button class="rdp-btn" v-if="rdp.user" @click="copyText(rdp.user, 'ID をコピーしました')">
+                            <i class="fa-regular fa-user"></i>ID
+                        </button>
+                        <button class="rdp-btn" v-if="rdp.password" @click="copyText(rdp.password, 'パスワードをコピーしました')">
+                            <i class="fa-solid fa-key"></i>PW
+                        </button>
+                        <button class="rdp-btn primary" @click="downloadRdp(rdp)">
+                            <i class="fa-solid fa-download"></i>.rdp 出力
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="empty" v-else>「{{ searchQuery }}」に一致するサーバーはありません</div>
+        </section>
+
+        <footer>データの追加・変更は、このファイル先頭の &lt;script&gt; 内 data を編集してください。</footer>
+
+        <div class="toast" :class="{ show: toastVisible }">{{ toastMessage }}</div>
+    </div>
+
+    <script>
+        const vm = Vue.createApp({
+            data() {
+                return { ...data, toastMessage: '', toastVisible: false, toastTimer: null };
+            },
+            computed: {
+                filteredLinks() {
+                    const q = this.searchQuery.trim().toLowerCase();
+                    if (!q) return this.links;
+                    return this.links.filter(item =>
+                        (item.name && item.name.toLowerCase().includes(q)) ||
+                        (item.url && item.url.toLowerCase().includes(q)) ||
+                        (item.user && item.user.toLowerCase().includes(q))
+                    );
+                },
+                filteredRdps() {
+                    const q = this.searchQuery.trim().toLowerCase();
+                    if (!q) return this.rdps;
+                    return this.rdps.filter(item =>
+                        (item.name && item.name.toLowerCase().includes(q)) ||
+                        (item.ip && item.ip.toLowerCase().includes(q)) ||
+                        (item.user && item.user.toLowerCase().includes(q))
+                    );
+                }
+            },
+            methods: {
+                openLink(link) {
+                    window.open(link.url, '_blank', 'noopener');
+                },
+                showToast(message) {
+                    this.toastMessage = message;
+                    this.toastVisible = true;
+                    clearTimeout(this.toastTimer);
+                    this.toastTimer = setTimeout(() => { this.toastVisible = false; }, 1800);
+                },
+                async copyText(text, label) {
+                    if (!text) return;
+                    try {
+                        await navigator.clipboard.writeText(text);
+                    } catch (e) {
+                        // file:// 等で clipboard API が使えない場合のフォールバック
+                        const ta = document.createElement('textarea');
+                        ta.value = text;
+                        ta.style.position = 'fixed';
+                        ta.style.opacity = '0';
+                        document.body.appendChild(ta);
+                        ta.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(ta);
+                    }
+                    this.showToast('✓ ' + label);
+                },
+                downloadRdp(rdp) {
+                    const content = [
+                        `full address:s:${rdp.ip}`,
+                        rdp.user ? `username:s:${rdp.user}` : '',
+                        'prompt for credentials:i:1'
+                    ].filter(Boolean).join('\r\n');
+                    const blob = new Blob([content], { type: 'application/x-rdp' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${rdp.name || rdp.ip}.rdp`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    this.showToast('✓ ' + rdp.name + '.rdp を出力しました');
+                },
+                updateClock() {
+                    const now = new Date();
+                    const pad = n => String(n).padStart(2, '0');
+                    this.currentTime = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+                    const week = ['日', '月', '火', '水', '木', '金', '土'][now.getDay()];
+                    this.currentDate = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日（${week}）`;
+                }
+            },
+            mounted() {
+                this.updateClock();
+                setInterval(this.updateClock, 1000);
+                window.addEventListener('keydown', (e) => {
+                    if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
+                        e.preventDefault();
+                        this.$refs.searchInput.focus();
+                    }
+                    if (e.key === 'Escape' && document.activeElement === this.$refs.searchInput) {
+                        this.searchQuery = '';
+                        this.$refs.searchInput.blur();
+                    }
+                });
+            }
+        }).mount('#app');
+    </script>
+</body>
+
+</html>
