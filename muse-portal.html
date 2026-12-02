@@ -558,13 +558,14 @@
         // キャンバスは透明で、軌跡のフェードは destination-out で少しずつ消して作る。
         (function () {
             const palettes = [
-                ['#ffb454', '#7fb5e8', '#8fd0c5', '#c3aee6', '#f6a6c1'],
-                ['#8fd0ff', '#b8a6f0', '#8fe3d0', '#ffd9a0', '#ffb1c8'],
-                ['#ffd166', '#7fe0c3', '#6cb2f5', '#e39ff6', '#ff9d9d']
+                ['#6ee7ff', '#ff8fd6', '#ffd166', '#7dffce', '#b79bff'],
+                ['#8fd0ff', '#c9a6ff', '#8ffce8', '#ffe29a', '#ffadd2'],
+                ['#ffe066', '#7dffce', '#6ec3ff', '#f49bff', '#ff9d9d']
             ];
 
             const sketch = (p) => {
-                const N = 160;
+                const N = 120;
+                const SUB = 5; // 1フレームに進む小ステップ数（線を繋げて見せるため）
                 let particles = [];
                 let palette = palettes[0];
 
@@ -576,8 +577,8 @@
                         particles.push({
                             x: p.random(p.width), y: p.random(p.height),
                             col: p.random(palette),
-                            w: p.random(5, 12),
-                            sp: p.random(0.9, 2.2)
+                            w: p.random(1.2, 2.6),
+                            sp: p.random(1.2, 2.4)
                         });
                     }
                 }
@@ -597,20 +598,28 @@
                     ctx.save();
                     ctx.globalCompositeOperation = 'destination-out';
                     p.noStroke();
-                    p.fill(0, 0, 0, 0.5);
+                    p.fill(0, 0, 0, 1.2);
                     p.rect(0, 0, p.width, p.height);
                     ctx.restore();
 
                     for (const pt of particles) {
-                        const n = p.noise(pt.x * 0.0028, pt.y * 0.0028, p.frameCount * 0.0009);
-                        const a = n * p.TWO_PI * 2;
-                        const nx = pt.x + Math.cos(a) * pt.sp;
-                        const ny = pt.y + Math.sin(a) * pt.sp;
                         const col = p.color(pt.col);
-                        p.stroke(p.hue(col), p.saturation(col), p.brightness(col), 95);
-                        p.strokeWeight(pt.w);
-                        p.line(pt.x, pt.y, nx, ny);
-                        pt.x = nx; pt.y = ny;
+                        const h = p.hue(col), s = p.saturation(col), b = p.brightness(col);
+                        for (let s2 = 0; s2 < SUB; s2++) {
+                            const n = p.noise(pt.x * 0.0028, pt.y * 0.0028, p.frameCount * 0.0009);
+                            const a = n * p.TWO_PI * 2;
+                            const nx = pt.x + Math.cos(a) * pt.sp;
+                            const ny = pt.y + Math.sin(a) * pt.sp;
+                            // 光のにじみ（太く・薄く）
+                            p.stroke(h, s, b, 13);
+                            p.strokeWeight(pt.w * 3);
+                            p.line(pt.x, pt.y, nx, ny);
+                            // 光の芯（細く・明るく）
+                            p.stroke(h, Math.max(0, s - 25), Math.min(100, b + 10), 80);
+                            p.strokeWeight(pt.w);
+                            p.line(pt.x, pt.y, nx, ny);
+                            pt.x = nx; pt.y = ny;
+                        }
                         if (pt.x < -10 || pt.x > p.width + 10 || pt.y < -10 || pt.y > p.height + 10) {
                             pt.x = p.random(p.width); pt.y = p.random(p.height);
                         }
