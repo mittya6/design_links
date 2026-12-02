@@ -564,7 +564,7 @@
             ];
 
             const sketch = (p) => {
-                const N = 110;
+                const N = 160;
                 let particles = [];
                 let palette = palettes[0];
 
@@ -576,7 +576,7 @@
                         particles.push({
                             x: p.random(p.width), y: p.random(p.height),
                             col: p.random(palette),
-                            w: p.random(1.6, 3.6),
+                            w: p.random(5, 12),
                             sp: p.random(0.9, 2.2)
                         });
                     }
@@ -597,7 +597,7 @@
                     ctx.save();
                     ctx.globalCompositeOperation = 'destination-out';
                     p.noStroke();
-                    p.fill(0, 0, 0, 1.0);
+                    p.fill(0, 0, 0, 0.5);
                     p.rect(0, 0, p.width, p.height);
                     ctx.restore();
 
@@ -607,7 +607,7 @@
                         const nx = pt.x + Math.cos(a) * pt.sp;
                         const ny = pt.y + Math.sin(a) * pt.sp;
                         const col = p.color(pt.col);
-                        p.stroke(p.hue(col), p.saturation(col), p.brightness(col), 48);
+                        p.stroke(p.hue(col), p.saturation(col), p.brightness(col), 95);
                         p.strokeWeight(pt.w);
                         p.line(pt.x, pt.y, nx, ny);
                         pt.x = nx; pt.y = ny;
