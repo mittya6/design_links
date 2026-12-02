@@ -576,8 +576,8 @@
                         particles.push({
                             x: p.random(p.width), y: p.random(p.height),
                             col: p.random(palette),
-                            w: p.random(0.8, 2.4),
-                            sp: p.random(0.5, 1.5)
+                            w: p.random(0.8, 2.2),
+                            sp: p.random(0.9, 2.2)
                         });
                     }
                 }
@@ -597,17 +597,17 @@
                     ctx.save();
                     ctx.globalCompositeOperation = 'destination-out';
                     p.noStroke();
-                    p.fill(0, 0, 0, 5);
+                    p.fill(0, 0, 0, 1.5);
                     p.rect(0, 0, p.width, p.height);
                     ctx.restore();
 
                     for (const pt of particles) {
-                        const n = p.noise(pt.x * 0.0035, pt.y * 0.0035, p.frameCount * 0.0016);
+                        const n = p.noise(pt.x * 0.0028, pt.y * 0.0028, p.frameCount * 0.0009);
                         const a = n * p.TWO_PI * 2;
                         const nx = pt.x + Math.cos(a) * pt.sp;
                         const ny = pt.y + Math.sin(a) * pt.sp;
                         const col = p.color(pt.col);
-                        p.stroke(p.hue(col), p.saturation(col), p.brightness(col), 26);
+                        p.stroke(p.hue(col), p.saturation(col), p.brightness(col), 16);
                         p.strokeWeight(pt.w);
                         p.line(pt.x, pt.y, nx, ny);
                         pt.x = nx; pt.y = ny;
