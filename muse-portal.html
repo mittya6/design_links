@@ -7,6 +7,7 @@
     <title>Contact Center Portal</title>
 
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css"
         integrity="sha512-xh6O/CkQoPOWDdYTDqeRdPCVd1SpvCA9XXcUnZS2FmJNp1coAFzvtCN9BmamE+4aHK8yyUHUSCcJHgXloTyT2A=="
         crossorigin="anonymous" referrerpolicy="no-referrer" />
@@ -335,6 +336,33 @@
             .clock .time { font-size: 24px; }
             .rdp-actions { margin-left: 0; }
         }
+
+        /* ===== ジェネラティブアート（p5.js） ===== */
+        .genart-wrap {
+            position: relative;
+            margin: 18px 0 6px;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+            line-height: 0;
+        }
+        .genart-wrap canvas { display: block; }
+        .genart-label {
+            position: absolute; left: 12px; bottom: 10px;
+            font-size: 11px; letter-spacing: .08em; line-height: 1.4;
+            color: rgba(90, 70, 50, .75);
+            background: rgba(255, 255, 255, .55);
+            padding: 3px 8px; border-radius: 999px;
+        }
+        .genart-btn {
+            position: absolute; right: 12px; bottom: 10px;
+            border: none; cursor: pointer;
+            font-size: 12px; line-height: 1.4;
+            color: #5a4632; background: rgba(255, 255, 255, .75);
+            padding: 4px 10px; border-radius: 999px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, .12);
+        }
+        .genart-btn:hover { background: #fff; }
     </style>
 </head>
 
@@ -354,6 +382,13 @@
                 <div class="date">{{ currentDate }}</div>
             </div>
         </header>
+
+        <!-- ジェネラティブアート（p5.js） -->
+        <div class="genart-wrap">
+            <div id="genart"></div>
+            <span class="genart-label">GENERATIVE ART · p5.js</span>
+            <button type="button" class="genart-btn" onclick="regenArt()">🎲 もう一枚描く</button>
+        </div>
 
         <!-- 検索 -->
         <div class="search-bar">
@@ -537,6 +572,95 @@
                 });
             }
         }).mount('#app');
+    </script>
+
+    <script>
+        // ===== p5.js ジェネラティブアート =====
+        // パステル色の粒子がノイズの流れに乗って軌跡を描くフローフィールド。
+        // 「もう一枚描く」ボタンで配色と流れの種が変わる。マウスを乗せるとキラキラが寄ってくる。
+        (function () {
+            const palettes = [
+                ['#f6a6c1', '#f9c784', '#8fd0c5', '#84a9e8', '#c3aee6'],
+                ['#a8d8ea', '#aa96da', '#fcbad3', '#f6e58d', '#95e1d3'],
+                ['#ffb7b2', '#ffdac1', '#b5d99c', '#b5ead7', '#c7ceea'],
+                ['#f67280', '#f8b195', '#f9d976', '#a8a4ce', '#7fb5b0']
+            ];
+            let art = null;
+            window.regenArt = function () { if (art) art.regen(); };
+
+            const sketch = (p) => {
+                const N = 130;
+                const H = 190;
+                let particles = [];
+                let palette = palettes[0];
+
+                function init() {
+                    palette = p.random(palettes);
+                    p.background(45, 18, 97);
+                    particles = [];
+                    for (let i = 0; i < N; i++) {
+                        particles.push({
+                            x: p.random(p.width), y: p.random(p.height),
+                            col: p.random(palette),
+                            w: p.random(1, 3.2),
+                            sp: p.random(0.6, 1.8)
+                        });
+                    }
+                }
+
+                p.setup = () => {
+                    const wrap = document.getElementById('genart');
+                    const c = p.createCanvas(wrap.clientWidth, H);
+                    c.parent('genart');
+                    p.colorMode(p.HSB, 360, 100, 100, 100);
+                    init();
+                };
+
+                p.regen = () => {
+                    p.randomSeed((Math.random() * 1e6) | 0);
+                    p.noiseSeed((Math.random() * 1e6) | 0);
+                    init();
+                };
+
+                p.draw = () => {
+                    // ゆっくりフェードさせて軌跡を残す
+                    p.noStroke();
+                    p.fill(45, 18, 97, 4);
+                    p.rect(0, 0, p.width, p.height);
+
+                    for (const pt of particles) {
+                        const n = p.noise(pt.x * 0.004, pt.y * 0.004, p.frameCount * 0.002);
+                        const a = n * p.TWO_PI * 2;
+                        const nx = pt.x + Math.cos(a) * pt.sp;
+                        const ny = pt.y + Math.sin(a) * pt.sp;
+                        const col = p.color(pt.col);
+                        p.stroke(p.hue(col), p.saturation(col), p.brightness(col), 55);
+                        p.strokeWeight(pt.w);
+                        p.line(pt.x, pt.y, nx, ny);
+                        pt.x = nx; pt.y = ny;
+                        if (pt.x < -10 || pt.x > p.width + 10 || pt.y < -10 || pt.y > p.height + 10) {
+                            pt.x = p.random(p.width); pt.y = p.random(p.height);
+                        }
+                    }
+
+                    // マウス付近にキラキラ
+                    if (p.mouseX > 0 && p.mouseX < p.width && p.mouseY > 0 && p.mouseY < p.height && p.frameCount % 6 === 0) {
+                        const col = p.color(p.random(palette));
+                        p.noStroke();
+                        p.fill(p.hue(col), p.saturation(col), p.brightness(col), 70);
+                        p.circle(p.mouseX + p.random(-14, 14), p.mouseY + p.random(-14, 14), p.random(2, 6));
+                    }
+                };
+
+                p.windowResized = () => {
+                    const wrap = document.getElementById('genart');
+                    p.resizeCanvas(wrap.clientWidth, H);
+                    init();
+                };
+            };
+
+            art = new p5(sketch);
+        })();
     </script>
 </body>
 
