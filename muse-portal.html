@@ -565,7 +565,7 @@
 
             const sketch = (p) => {
                 const N = 120;
-                const SUB = 5; // 1フレームに進む小ステップ数（線を繋げて見せるため）
+                const SUB = 10; // 1フレームに進む小ステップ数（線を繋げて見せるため）
                 let particles = [];
                 let palette = palettes[0];
 
@@ -578,7 +578,7 @@
                             x: p.random(p.width), y: p.random(p.height),
                             col: p.random(palette),
                             w: p.random(1.2, 2.6),
-                            sp: p.random(1.2, 2.4)
+                            sp: p.random(0.3, 0.6)
                         });
                     }
                 }
@@ -611,11 +611,11 @@
                             const nx = pt.x + Math.cos(a) * pt.sp;
                             const ny = pt.y + Math.sin(a) * pt.sp;
                             // 光のにじみ（太く・薄く）
-                            p.stroke(h, s, b, 13);
+                            p.stroke(h, s, b, 8);
                             p.strokeWeight(pt.w * 3);
                             p.line(pt.x, pt.y, nx, ny);
                             // 光の芯（細く・明るく）
-                            p.stroke(h, Math.max(0, s - 25), Math.min(100, b + 10), 80);
+                            p.stroke(h, Math.max(0, s - 25), Math.min(100, b + 10), 45);
                             p.strokeWeight(pt.w);
                             p.line(pt.x, pt.y, nx, ny);
                             pt.x = nx; pt.y = ny;
